@@ -128,7 +128,7 @@
     opacity:0;transform:translateY(-14px);visibility:hidden;pointer-events:none;
     transition:clip-path .75s var(--ease),opacity .45s var(--ease),transform .75s var(--ease),visibility 0s linear .75s;
   }
-  .tabs-wrap.open .more-menu{
+  .more-menu.open{
     clip-path:inset(-60px -60px -90px -60px round 28px);
     opacity:1;transform:none;visibility:visible;pointer-events:auto;
     transition:clip-path .75s var(--ease),opacity .45s var(--ease),transform .75s var(--ease),visibility 0s;
@@ -143,7 +143,7 @@
     opacity:0;transform:translateY(-8px);
     transition:opacity .35s var(--ease),transform .4s var(--ease),background .35s,border-color .35s;
   }
-  .tabs-wrap.open .more-item{opacity:1;transform:none;transition:opacity .6s var(--ease),transform .7s var(--ease),background .35s,border-color .35s;transition-delay:calc(var(--i) * .055s + .14s),calc(var(--i) * .055s + .14s),0s,0s}
+  .more-menu.open .more-item{opacity:1;transform:none;transition:opacity .6s var(--ease),transform .7s var(--ease),background .35s,border-color .35s;transition-delay:calc(var(--i) * .055s + .14s),calc(var(--i) * .055s + .14s),0s,0s}
   .more-item:hover,.more-item:focus-visible{background:rgba(255,255,255,.25);border-color:rgba(255,255,255,.4)}
   .more-item:active{transform:scale(.985)}
   .more-name{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
@@ -369,6 +369,13 @@
 
   [hidden]{display:none !important}
 
+  @media (max-width:640px){   /* four buttons no longer fit in one row: make a tidy 2 x 2 block */
+    .bar{justify-content:center}
+    .tabs-wrap{width:100%}
+    .tabs{display:grid;grid-template-columns:1fr 1fr;border-radius:28px}
+    .tablist{display:contents}
+    .tab,.tab.more{display:flex;align-items:center;justify-content:center;white-space:nowrap}
+  }
   @media (max-width:560px){
     .bar{justify-content:center}
     .tab{padding:10px 15px;font-size:.9rem}
@@ -381,14 +388,8 @@
     .player-volume{display:none}
     .player-time{font-size:.78rem;min-width:2.2em}
   }
-  @media (max-width:420px){
-    .tab{padding:9px 11px;font-size:.82rem;white-space:nowrap}
-    .tab.more{gap:5px}
-    .tab.more svg{width:13px;height:13px}
-  }
-  @media (max-width:340px){
-    .tab{padding:9px 8px;font-size:.76rem}
-    .tab.more svg{display:none}
+  @media (max-width:380px){
+    .tab{padding:10px 8px;font-size:.84rem}
   }
   @media (prefers-reduced-motion:reduce){
     *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}
@@ -413,13 +414,7 @@
     <div class="tabs-wrap" id="tabs-wrap">
       <div class="tabs" id="tabbar">
         <div class="tablist" role="tablist" aria-label="Sections" id="tabs"></div>
-        <button class="tab more" id="more-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="more-menu">
-          <span>Other Features</span>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-        </button>
-      </div>
-      <div class="more-menu" id="more-menu" role="menu" aria-label="Other features" aria-hidden="true" inert>
-        <div class="more-list" id="more-list"></div>
+        <!-- the "Other Features" and "Partners" buttons and their menus are added here by the script -->
       </div>
     </div>
     <input class="search" id="search" type="search" placeholder="Search games" aria-label="Search games" autocomplete="off">
@@ -476,11 +471,20 @@
    Add a line, save, and the button appears. Delete a line and it's gone.
    ================================================================ */
 const OTHER_FEATURES = [
-  { name: 'Media Player (Placeholder)',   url: 'https://cheesetidk.github.io/Skeepy/' },
-  { name: 'P2P chat',   url: 'https://cheesetidk.github.io/server-help/' },
-  { name: 'Code sandbox (updated)',   url: 'https://cheesetidk.github.io/Live-online-HTML-viewer/' },
-  { name: 'Typing (beta)',   url: 'https://cheesetidk.github.io/Writing-thingy/' },
-  { name: 'Stocks',   url: 'https://cheesetidk.github.io/Terminal-Tycoon/' },
+  // { name: 'Quiet hours',     url: 'https://your-name.github.io/quiet-hours/' },
+  // { name: 'My other site',   url: 'https://example.com' },
+  // { name: 'A page in this repo', url: 'some-folder/index.html' },   // relative links work too
+];
+
+/* ================================================================
+   PARTNERS  <-- paste partner sites here
+   Works exactly like the list above, but it fills the "Partners" drop-down.
+   Fastest way: paste just the web address in quotes and the button name is made for you
+   (https://www.example.com  ->  "example.com"). Or use { name, url } to pick the name yourself.
+   ================================================================ */
+const PARTNERS = [
+  // 'https://friend-site.example.com',
+  // { name: 'Cool Friend', url: 'https://example.org' },
 ];
 
 /* ================================================================
@@ -811,7 +815,7 @@ SECTIONS.forEach((s, i) => {
   b.className = 'tab'; b.type = 'button'; b.role = 'tab'; b.dataset.id = s.id;
   b.setAttribute('aria-selected', i === 0 ? 'true' : 'false');
   b.textContent = s.label;
-  b.addEventListener('click', () => { setMore(false); selectTab(s.id); });
+  b.addEventListener('click', () => { closeMenus(); selectTab(s.id); });
   tabsEl.appendChild(b);
 });
 function selectTab(id) {
@@ -830,70 +834,133 @@ $('#search').addEventListener('input', () => {
 });
 
 /* ================================================================
-   OTHER FEATURES DROP-DOWN
+   DROP-DOWN MENUS ("Other Features" and "Partners")
+   One list in, one glass button + menu out.
    ================================================================ */
 const moreWrap = $('#tabs-wrap');
-const moreBtn = $('#more-btn');
-const moreMenu = $('#more-menu');
+const tabbar = $('#tabbar');
 const ARROW_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M9 7h8v8"/></svg>';
+const CHEVRON_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
 
-function renderMore() {
-  const list = $('#more-list');
-  list.replaceChildren();
-  const entries = Array.isArray(OTHER_FEATURES) ? OTHER_FEATURES : [];
-  let n = 0;
-  for (const entry of entries) {
-    const name = String((entry && entry.name) || '').trim();
-    const raw = String((entry && entry.url) || '').trim();
-    if (!name || !raw) continue;
-    let href;
+const MORE_MENUS = [
+  { id: 'features', label: 'Other Features', list: OTHER_FEATURES, constName: 'OTHER_FEATURES' },
+  { id: 'partners', label: 'Partners',       list: PARTNERS,       constName: 'PARTNERS' },
+];
+const menuEls = new Map();
+let openMenuId = null;
+
+// turns the lines you typed into clean {name, href} pairs; bad lines are skipped (and noted in the console)
+function parseLinks(list, constName) {
+  const out = [];
+  for (const entry of Array.isArray(list) ? list : []) {
+    let name = '', raw = '';
+    if (typeof entry === 'string') raw = entry.trim();
+    else if (entry && typeof entry === 'object') { name = String(entry.name || '').trim(); raw = String(entry.url || '').trim(); }
+    if (!raw) continue;
+    let u;
     try {
-      const u = new URL(raw, BASE);
+      u = new URL(raw, BASE);
       if (!/^https?:$/.test(u.protocol) && u.protocol !== location.protocol) throw new Error('bad protocol');
-      href = u.href;
     } catch {
-      console.warn('Other Features: skipped "' + name + '" because its link is not a valid web address:', raw);
+      console.warn(constName + ': skipped "' + (name || raw) + '" because its link is not a valid web address:', raw);
       continue;
     }
+    if (!name) name = /^[a-z][a-z0-9+.-]*:/i.test(raw) ? u.hostname.replace(/^www\./i, '') : raw.replace(/\/+$/, '').split('/').pop();
+    out.push({ name: name || raw, href: u.href });
+  }
+  return out;
+}
+
+function buildMenu(m) {
+  const btn = document.createElement('button');
+  btn.className = 'tab more';
+  btn.type = 'button';
+  btn.id = 'more-btn-' + m.id;
+  btn.setAttribute('aria-haspopup', 'true');
+  btn.setAttribute('aria-expanded', 'false');
+  btn.setAttribute('aria-controls', 'more-menu-' + m.id);
+  const text = document.createElement('span');
+  text.textContent = m.label;
+  btn.appendChild(text);
+  btn.insertAdjacentHTML('beforeend', CHEVRON_SVG);
+  tabbar.appendChild(btn);
+
+  const menu = document.createElement('div');
+  menu.className = 'more-menu';
+  menu.id = 'more-menu-' + m.id;
+  menu.setAttribute('role', 'menu');
+  menu.setAttribute('aria-label', m.label);
+  menu.setAttribute('aria-hidden', 'true');
+  menu.inert = true;
+  const listEl = document.createElement('div');
+  listEl.className = 'more-list';
+  menu.appendChild(listEl);
+  moreWrap.appendChild(menu);
+
+  const items = parseLinks(m.list, m.constName);
+  items.forEach((it, n) => {
     const a = document.createElement('a');
     a.className = 'more-item';
-    a.href = href;
+    a.href = it.href;
     a.target = '_blank';
     a.rel = 'noopener noreferrer';
     a.setAttribute('role', 'menuitem');
-    a.style.setProperty('--i', n++);
+    a.style.setProperty('--i', n);
     const label = document.createElement('span');
     label.className = 'more-name';
-    label.textContent = name;
+    label.textContent = it.name;
     a.appendChild(label);
     a.insertAdjacentHTML('beforeend', ARROW_SVG);
-    a.addEventListener('click', () => setTimeout(() => setMore(false), 120));
-    list.appendChild(a);
-  }
-  if (!n) {
+    a.addEventListener('click', () => setTimeout(closeMenus, 120));
+    listEl.appendChild(a);
+  });
+  if (!items.length) {
     const empty = document.createElement('div');
     empty.className = 'more-empty';
     empty.textContent = 'Nothing here yet.';
-    list.appendChild(empty);
-    console.info('Other Features is empty. Add links to OTHER_FEATURES near the top of the script in index.html.');
+    listEl.appendChild(empty);
+    console.info(m.label + ' is empty. Add links to ' + m.constName + ' near the top of the script in index.html.');
   }
+  btn.addEventListener('click', () => setOpenMenu(openMenuId === m.id ? null : m.id));
+  menuEls.set(m.id, { btn, menu });
 }
 
-function isMoreOpen() { return moreWrap.classList.contains('open'); }
-function setMore(open) {
-  if (open === isMoreOpen()) return;
-  moreWrap.classList.toggle('open', open);
-  $('#tabbar').classList.toggle('menu-open', open);
-  moreBtn.setAttribute('aria-expanded', String(open));
-  moreMenu.setAttribute('aria-hidden', String(!open));
-  moreMenu.inert = !open;
+// lines the menu's right edge up with its button, but never lets it leave the screen
+function placeMenu(btn, menu) {
+  const margin = 12;
+  const wrap = moreWrap.getBoundingClientRect();
+  const b = btn.getBoundingClientRect();
+  const w = menu.offsetWidth;
+  let left = b.right + 5 - w;
+  left = Math.max(margin, Math.min(left, window.innerWidth - margin - w));
+  menu.style.left = (left - wrap.left) + 'px';
+  menu.style.right = 'auto';
 }
-moreBtn.addEventListener('click', () => setMore(!isMoreOpen()));
-document.addEventListener('click', e => { if (isMoreOpen() && !moreWrap.contains(e.target)) setMore(false); });
+
+function setOpenMenu(id) {
+  if (id === openMenuId) return;
+  openMenuId = id;
+  for (const m of MORE_MENUS) {
+    const { btn, menu } = menuEls.get(m.id);
+    const on = m.id === id;
+    if (on) placeMenu(btn, menu);
+    menu.classList.toggle('open', on);
+    btn.setAttribute('aria-expanded', String(on));
+    menu.setAttribute('aria-hidden', String(!on));
+    menu.inert = !on;
+  }
+  tabbar.classList.toggle('menu-open', id !== null);
+}
+function closeMenus() { setOpenMenu(null); }
+
+MORE_MENUS.forEach(buildMenu);
+document.addEventListener('click', e => { if (openMenuId && !moreWrap.contains(e.target)) closeMenus(); });
+window.addEventListener('resize', () => { if (openMenuId) { const { btn, menu } = menuEls.get(openMenuId); placeMenu(btn, menu); } });
 document.addEventListener('keydown', e => {
-  if (!isMoreOpen()) return;
-  const items = [...moreMenu.querySelectorAll('.more-item')];
-  if (e.key === 'Escape') { setMore(false); moreBtn.focus(); }
+  if (!openMenuId) return;
+  const { btn, menu } = menuEls.get(openMenuId);
+  const items = [...menu.querySelectorAll('.more-item')];
+  if (e.key === 'Escape') { closeMenus(); btn.focus(); }
   else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && items.length) {
     e.preventDefault();
     const i = items.indexOf(document.activeElement);
@@ -901,7 +968,6 @@ document.addEventListener('keydown', e => {
     items[next].focus();
   }
 });
-renderMore();
 
 /* ================================================================
    SHOW LIBRARY
